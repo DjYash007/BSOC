@@ -10,7 +10,7 @@ const Footer = () => {
         </div>           
         <div>
           <svg width="100" height="30" viewBox="0 0 100 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <text x="0" y="24" font-family="'Poppins', sans-serif" font-weight="700" font-size="28" fill="currentColor" letter-spacing="-0.02em">BSOC</text>
+          <text x="0" y="24" fontFamily="'Poppins', sans-serif" fontWeight="700" fontSize="28" fill="currentColor" letterSpacing="-0.02em">BSOC</text>
           </svg>
         </div>
         </div>

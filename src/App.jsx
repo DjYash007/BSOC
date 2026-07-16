@@ -12,6 +12,7 @@ import Leaderboard from './pages/Leaderboard';
 import Projects from './pages/Projects';
 import SubmitPr from './pages/SubmitPr';
 import GitHubLogin from './pages/GithubLogin';
+import ProfilePage from './pages/ProfilePage';
 
 const App = () => {
   const locomotiveScroll = new LocomotiveScroll();
@@ -34,6 +35,7 @@ const App = () => {
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/submit-pr" element={<SubmitPr />} />
+        <Route path="/profile" element={<ProfilePage />} />
       </Routes>
     </div>
   )

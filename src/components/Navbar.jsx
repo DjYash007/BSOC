@@ -1,13 +1,24 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import { useFirebase } from '../context/Firebase'
 
 const Navbar = () => {
+
+  const firebase = useFirebase();
+
   const navItems = [
     { name: "HOME", path: "/" },
     { name: "PROJECTS", path: "/projects" },
     { name: "LEADERBOARD", path: "/leaderboard" },
-    { name: "ABOUT", path: "/about" },
+    { name: "PROFILE", path: "/profile" },
   ];
+
+  const authItems = [
+    { name: "HOME", path: "/" },
+    { name: "PROJECTS", path: "/projects" },
+    { name: "LEADERBOARD", path: "/leaderboard" },
+    { name: "LOGIN", path: "/github-login" },
+  ]
 
   return (
     // items - center // vertially place the elements in the center
@@ -20,11 +31,15 @@ const Navbar = () => {
         </Link>
       </div>
       <div className='links flex gap-10'>
-        {navItems.map((item, index) => {
+        {firebase.isLoggedIn ? (navItems.map((item, index) => {
           return (
             <Link key={index} to={item.path} className='text-md capitalize'>{item.name}</Link>
           )
-        })}
+        })) : (authItems.map((item, index) => {
+          return (
+            <Link key={index} to={item.path} className='text-md capitalize'>{item.name}</Link>
+          )
+        }))}
       </div>
     </div>
   )
