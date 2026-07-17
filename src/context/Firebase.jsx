@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { initializeApp } from "firebase/app";
 import { getAuth, GithubAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "firebase/auth";
+import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 
 const FirebaseContext = createContext(null);
 
@@ -17,6 +18,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth();
 const provider = new GithubAuthProvider();
+const db = getFirestore(app);
 
 
 const useFirebase = () => useContext(FirebaseContext);
@@ -25,12 +27,40 @@ const FirebaseProvider = ({ children }) => {
 
 	// User details saved in this useState variable 
 	const [user, setUser] = useState(null)
+	// User profile registered(ready) in db in this useState variable
+	const [profileReady, setProfileReady] = useState(false);
+
+	//helper function : this ensures that the user is written inside the db. Used by signinwithguthub and retrydoc
+	const ensureUserDoc = async (firebaseUser) => {
+  	const userRef = doc(db, "Users", firebaseUser.uid);
+  	const userSnap = await getDoc(userRef);
+
+  	if (!userSnap.exists()) {
+    	await setDoc(userRef, {
+      	uid: firebaseUser.uid,
+      	displayName: firebaseUser.displayName ?? null,
+      	email: firebaseUser.email ?? null,
+      	photoURL: firebaseUser.photoURL ?? null,
+    	});
+  	}
+
+  	setProfileReady(true);
+	};
 
 	const signinwithgithub = async () => {
 		try {
 			// SignInWithPopup
 			const result = await signInWithPopup(auth, provider);
 			console.log("Login successful:", result.user);
+
+			try {
+				//creates User collection in the db
+      			await ensureUserDoc(result.user);
+    		} catch (docError) {
+      			console.error("Profile doc creation failed:", docError);
+      			setProfileReady(false);
+      			// user stays logged in — retry handles the doc write separately
+    		}
 
 		} catch (error) {
 			console.error("Login error:", error);
@@ -69,11 +99,27 @@ const FirebaseProvider = ({ children }) => {
 	// variable passed to check if the user is logged in or not 
 	const isLoggedIn = user ? true : false
 
+	// User authenticated but could not be written in db
+	const retryProfileDoc = async () => {
+  		if (!auth.currentUser) {
+    		console.error("No authenticated user to retry for.");
+    		return;
+  		}
+  		try {
+    		await ensureUserDoc(auth.currentUser);
+  		} catch (error) {
+    		console.error("Retry failed:", error);
+    		setProfileReady(false);
+  		}
+	}
+
 	return (
 		<FirebaseContext.Provider value={{
 			signinwithgithub,
 			signout,
+			retryProfileDoc,
 			isLoggedIn,
+			profileReady,
 			user,
 
 		}}>
