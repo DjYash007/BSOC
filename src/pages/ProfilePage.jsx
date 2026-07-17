@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { use, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   CheckCircle,
@@ -20,6 +20,13 @@ const ProfilePage = () => {
     await firebase.signout();
     navigate('/');
   };
+
+  useEffect(() => {
+    if (!firebase.isLoggedIn) {
+      navigate('/login');
+    }
+  }, [firebase.isLoggedIn]);
+
 
   // Dummy Data
   const user = {
@@ -44,6 +51,7 @@ const ProfilePage = () => {
       level: "CONTRIBUTOR"
     }
   };
+
 
   const recentPrs = [
     { id: 1, title: "Feature: Add dark mode support", repo: "bsoc-bitbyte/BSoC-Website", status: "merged", date: "2 days ago" },
@@ -98,7 +106,7 @@ const ProfilePage = () => {
           </h1>
         </div>
 
-        <button 
+        <button
           onClick={handleLogout}
           className="flex items-center gap-2 px-5 md:px-6 py-3 bg-black text-white border-2 border-white rounded-full text-sm font-bold tracking-widest hover:bg-white hover:text-black hover:border-black transition-colors duration-200 ease-[0.76,0,0.24,1] cursor-pointer md:mb-2"
           title="Log out"

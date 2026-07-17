@@ -1,8 +1,12 @@
 import { motion } from 'framer-motion'
 import React from 'react'
 import { MoveUpRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+
 
 const Landingpage = () => {
+  const navigate = useNavigate();
+
   return (
     <div className='w-full min-h-screen pt-1 flex flex-col justify-between'>
 
@@ -33,10 +37,10 @@ const Landingpage = () => {
         <p className='text-sm md:text-base lg:text-lg font-medium opacity-80 uppercase max-w-sm'>FROM FIRST COMMIT TO INDUSTRY EXPERIENCE</p>
 
         <div className='start'>
-          <div className='flex gap-2 items-center border-2 px-6 py-3 rounded-full border-zinc-500 text-sm md:text-base font-semibold tracking-wide cursor-pointer transition-colors duration-200 ease-[0.76,0,0.24,1] hover:bg-white hover:text-black hover:border-black'>
+          <button onClick={() => { navigate('/submit-pr') }} className='flex gap-2 items-center border-2 px-6 py-3 rounded-full border-zinc-500 text-sm md:text-base font-semibold tracking-wide cursor-pointer transition-colors duration-200 ease-[0.76,0,0.24,1] hover:bg-white hover:text-black hover:border-black'>
             START CONTRIBUTING
             <div className='flex items-center'><MoveUpRight size={20} strokeWidth={3} /></div>
-          </div>
+          </button>
         </div>
 
       </div>
