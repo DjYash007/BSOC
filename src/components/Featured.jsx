@@ -1,18 +1,32 @@
 import React from 'react';
 import ProjectCard from './ProjectCard';
+import { ReactIcon } from '../assets/ReactIcon';
+import { Python } from '../assets/Python';
+import { Supabase } from '../assets/Supabase';
+import { Kotlin } from '../assets/Kotlin';
+import { JetpackCompose } from '../assets/JetpackCompose';
+import { Firebase } from '../assets/Firebase';
 
 const Featured = () => {
   const featuredProjects = [
     {
       name: "YDO",
-      techIcons: "⚛️ 🐍 ⚡",
+      techIcons: [
+        <React.Fragment key="react"><ReactIcon className="w-4 h-4" /> React</React.Fragment>,
+        <React.Fragment key="python"><Python className="w-4 h-4" /> Python</React.Fragment>,
+        <React.Fragment key="supabase"><Supabase className="w-4 h-4" /> Supabase</React.Fragment>
+      ],
       tagline: "Anonymous campus matchmaking for students",
       maintainers: "Arunit Chakraborty, Jnana Sampath",
       githubLink: "#",
     },
     {
       name: "Nudj",
-      techIcons: "Kotlin 🔷 🔥",
+      techIcons: [
+        <React.Fragment key="kotlin"><Kotlin className="w-4 h-4" /> Kotlin</React.Fragment>,
+        <React.Fragment key="jetpack"><JetpackCompose className="w-4 h-4" /> Jetpack</React.Fragment>,
+        <React.Fragment key="firebase"><Firebase className="w-4 h-4" /> Firebase</React.Fragment>
+      ],
       tagline: "Event management with seamless host-to-attendee flow",
       maintainers: "Nirvan Jain, Shlok Sharma",
       githubLink: "#",

@@ -17,8 +17,8 @@ const ProjectCard = ({ project }) => {
 
         {/* Tech Icons Pill */}
         <div className="mt-6 flex flex-wrap gap-3">
-          {project.techIcons.split(' ').map((icon, i) => (
-            <span key={i} className="inline-block bg-amber-200 text-black border-2 border-black px-4 py-1.5 rounded-full text-sm font-bold tracking-wide shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] cursor-default">
+          {(Array.isArray(project.techIcons) ? project.techIcons : project.techIcons.split(' ')).map((icon, i) => (
+            <span key={i} className="inline-flex items-center gap-2 bg-amber-200 text-black border-2 border-black px-4 py-1.5 rounded-full text-sm font-bold tracking-wide shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] cursor-default">
               {icon}
             </span>
           ))}

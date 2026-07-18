@@ -32,19 +32,19 @@ const FirebaseProvider = ({ children }) => {
 
 	//helper function : this ensures that the user is written inside the db. Used by signinwithguthub and retrydoc
 	const ensureUserDoc = async (firebaseUser) => {
-  	const userRef = doc(db, "Users", firebaseUser.uid);
-  	const userSnap = await getDoc(userRef);
+		const userRef = doc(db, "Users", firebaseUser.uid);
+		const userSnap = await getDoc(userRef);
 
-  	if (!userSnap.exists()) {
-    	await setDoc(userRef, {
-      	uid: firebaseUser.uid,
-      	displayName: firebaseUser.displayName ?? null,
-      	email: firebaseUser.email ?? null,
-      	photoURL: firebaseUser.photoURL ?? null,
-    	});
-  	}
+		if (!userSnap.exists()) {
+			await setDoc(userRef, {
+				uid: firebaseUser.uid,
+				displayName: firebaseUser.displayName ?? null,
+				email: firebaseUser.email ?? null,
+				photoURL: firebaseUser.photoURL ?? null,
+			});
+		}
 
-  	setProfileReady(true);
+		setProfileReady(true);
 	};
 
 	const signinwithgithub = async () => {
@@ -55,12 +55,12 @@ const FirebaseProvider = ({ children }) => {
 
 			try {
 				//creates User collection in the db
-      			await ensureUserDoc(result.user);
-    		} catch (docError) {
-      			console.error("Profile doc creation failed:", docError);
-      			setProfileReady(false);
-      			// user stays logged in — retry handles the doc write separately
-    		}
+				await ensureUserDoc(result.user);
+			} catch (docError) {
+				console.error("Profile doc creation failed:", docError);
+				setProfileReady(false);
+				// user stays logged in — retry handles the doc write separately
+			}
 
 		} catch (error) {
 			console.error("Login error:", error);
@@ -101,16 +101,16 @@ const FirebaseProvider = ({ children }) => {
 
 	// User authenticated but could not be written in db
 	const retryProfileDoc = async () => {
-  		if (!auth.currentUser) {
-    		console.error("No authenticated user to retry for.");
-    		return;
-  		}
-  		try {
-    		await ensureUserDoc(auth.currentUser);
-  		} catch (error) {
-    		console.error("Retry failed:", error);
-    		setProfileReady(false);
-  		}
+		if (!auth.currentUser) {
+			console.error("No authenticated user to retry for.");
+			return;
+		}
+		try {
+			await ensureUserDoc(auth.currentUser);
+		} catch (error) {
+			console.error("Retry failed:", error);
+			setProfileReady(false);
+		}
 	}
 
 	return (
@@ -128,4 +128,4 @@ const FirebaseProvider = ({ children }) => {
 	)
 }
 
-export { FirebaseProvider, useFirebase };
+export { FirebaseProvider, useFirebase, db };

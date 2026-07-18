@@ -1,5 +1,19 @@
 import React from 'react';
 import ProjectCard from '../components/ProjectCard';
+import { ReactIcon } from '../assets/ReactIcon';
+import { Firebase } from '../assets/Firebase';
+import { Python } from '../assets/Python';
+import { Supabase } from '../assets/Supabase';
+import { Kotlin } from '../assets/Kotlin';
+import { JetpackCompose } from '../assets/JetpackCompose';
+import { PostgreSQL } from '../assets/PostgreSQL';
+import { Pandas } from '../assets/Pandas';
+import { NumPy } from '../assets/NumPy';
+import { Unity } from '../assets/Unity';
+import { CSharp } from '../assets/CSharp';
+import { Github } from '../assets/Github';
+import { Figma } from '../assets/Figma';
+import { Notion } from '../assets/Notion';
 
 const Projects = () => {
   const projectSections = [
@@ -8,14 +22,21 @@ const Projects = () => {
       projects: [
         {
           name: "BSoC Website",
-          techIcons: "Vue 🔥",
+          techIcons: [
+            <React.Fragment key="react"><ReactIcon className="w-4 h-4" /> React</React.Fragment>,
+            <React.Fragment key="firebase"><Firebase className="w-4 h-4" /> Firebase</React.Fragment>
+          ],
           tagline: "The official hub for all things BSoC",
           maintainers: "Rajvi Singh Rathore, Atharv Sonje",
           githubLink: "#",
         },
         {
           name: "YDO",
-          techIcons: "⚛️ 🐍 ⚡",
+          techIcons: [
+            <React.Fragment key="react"><ReactIcon className="w-4 h-4" /> React</React.Fragment>,
+            <React.Fragment key="python"><Python className="w-4 h-4" /> Python</React.Fragment>,
+            <React.Fragment key="supabase"><Supabase className="w-4 h-4" /> Supabase</React.Fragment>
+          ],
           tagline: "Anonymous campus matchmaking for students",
           maintainers: "Arunit Chakraborty, Jnana Sampath",
           githubLink: "#",
@@ -27,14 +48,21 @@ const Projects = () => {
       projects: [
         {
           name: "Nudj",
-          techIcons: "Kotlin 🔷 🔥",
+          techIcons: [
+            <React.Fragment key="kotlin"><Kotlin className="w-4 h-4" /> Kotlin</React.Fragment>,
+            <React.Fragment key="jetpack"><JetpackCompose className="w-4 h-4" /> Jetpack</React.Fragment>,
+            <React.Fragment key="firebase"><Firebase className="w-4 h-4" /> Firebase</React.Fragment>
+          ],
           tagline: "Event management with seamless host-to-attendee flow",
           maintainers: "Nirvan Jain, Shlok Sharma",
           githubLink: "#",
         },
         {
           name: "Splitt",
-          techIcons: "⚛️ 🐘 Hasura",
+          techIcons: [
+            <React.Fragment key="react"><ReactIcon className="w-4 h-4" /> React</React.Fragment>,
+            <React.Fragment key="postgres"><PostgreSQL className="w-4 h-4" /> PostgreSQL</React.Fragment>
+          ],
           tagline: "Split auto fares with batchmates going the same way",
           maintainers: "Pratyush Yadav, Charan Sai",
           githubLink: "#",
@@ -46,7 +74,11 @@ const Projects = () => {
       projects: [
         {
           name: "Summer of ML",
-          techIcons: "🐍 NumPy",
+          techIcons: [
+            <React.Fragment key="python"><Python className="w-4 h-4" /> Python</React.Fragment>,
+            <React.Fragment key="pandas"><Pandas className="w-4 h-4" /> Pandas</React.Fragment>,
+            <React.Fragment key="numpy"><NumPy className="w-4 h-4" /> NumPy</React.Fragment>
+          ],
           tagline: "8-week guided journey into AI and Machine Learning",
           maintainers: "Dhairya Pandya, Aditya Poddar, Kush Patel",
           githubLink: "#",
@@ -58,7 +90,10 @@ const Projects = () => {
       projects: [
         {
           name: "MindShift",
-          techIcons: "🎮 C#",
+          techIcons: [
+            <React.Fragment key="unity"><Unity className="w-4 h-4" /> Unity</React.Fragment>,
+            <React.Fragment key="csharp"><CSharp className="w-4 h-4" /> C#</React.Fragment>
+          ],
           tagline: "A mind-bending puzzle game about perspective",
           maintainers: "Nilanjan Sikdar, Dharm Parmar, Siddharth Kamble",
           githubLink: "#",
@@ -70,14 +105,19 @@ const Projects = () => {
       projects: [
         {
           name: "RUST",
-          techIcons: "🦀 GitHub",
+          techIcons: [
+            <React.Fragment key="github"><Github className="w-4 h-4" /> GitHub</React.Fragment>
+          ],
           tagline: "Open-source statistics library built for scale",
           maintainers: "OM Barkare, Sreehari Rathish",
           githubLink: "#",
         },
         {
           name: "Design",
-          techIcons: "Figma Notion",
+          techIcons: [
+            <React.Fragment key="figma"><Figma className="w-4 h-4" /> Figma</React.Fragment>,
+            <React.Fragment key="notion"><Notion className="w-4 h-4" /> Notion</React.Fragment>
+          ],
           tagline: "Work like a real product design team",
           maintainers: "Heramb Bhavsar, Srilekshmi, Parth Varshney",
           githubLink: "#",

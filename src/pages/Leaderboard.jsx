@@ -1,50 +1,93 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { showLeaderboard } from '../services/leaderboard';
 import { ChevronDown, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
 
 const Leaderboard = () => {
   const [currentPage, setCurrentPage] = useState(1);
-  
-  const data = [
-    { rank: 1, name: "Jack Wilson", score: 150, prs: 12, lastUpdated: "1 hour ago" },
-    { rank: 2, name: "Victor Lee", score: 145, prs: 11, lastUpdated: "2 hours ago" },
-    { rank: 3, name: "Jane Smith", score: 140, prs: 10, lastUpdated: "4 hours ago" },
-    { rank: 4, name: "John Doe", score: 135, prs: 10, lastUpdated: "5 hours ago" },
-    { rank: 5, name: "Alice Johnson", score: 130, prs: 9, lastUpdated: "6 hours ago" },
-    { rank: 6, name: "Bob Williams", score: 125, prs: 9, lastUpdated: "12 hours ago" },
-    { rank: 7, name: "Charlie Brown", score: 120, prs: 8, lastUpdated: "14 hours ago" },
-    { rank: 8, name: "David Miller", score: 115, prs: 8, lastUpdated: "1 day ago" },
-    { rank: 9, name: "Eva Davis", score: 110, prs: 7, lastUpdated: "1 day ago" },
-    { rank: 10, name: "Frank Wilson", score: 105, prs: 7, lastUpdated: "2 days ago" },
-    { rank: 11, name: "Grace Moore", score: 100, prs: 6, lastUpdated: "2 days ago" },
-    { rank: 12, name: "Henry Taylor", score: 95, prs: 6, lastUpdated: "2 days ago" },
-    { rank: 13, name: "Ivy Anderson", score: 90, prs: 5, lastUpdated: "3 days ago" },
-    { rank: 14, name: "Jack Thomas", score: 85, prs: 5, lastUpdated: "3 days ago" },
-    { rank: 15, name: "Karen Jackson", score: 80, prs: 5, lastUpdated: "4 days ago" },
-    { rank: 16, name: "Liam White", score: 75, prs: 4, lastUpdated: "4 days ago" },
-    { rank: 17, name: "Mia Harris", score: 70, prs: 4, lastUpdated: "5 days ago" },
-    { rank: 18, name: "Noah Martin", score: 65, prs: 4, lastUpdated: "5 days ago" },
-    { rank: 19, name: "Olivia Thompson", score: 60, prs: 3, lastUpdated: "1 week ago" },
-    { rank: 20, name: "Paul Garcia", score: 55, prs: 3, lastUpdated: "1 week ago" },
-    { rank: 21, name: "Quinn Martinez", score: 50, prs: 3, lastUpdated: "1 week ago" },
-    { rank: 22, name: "Rachel Robinson", score: 45, prs: 2, lastUpdated: "1 week ago" },
-    { rank: 23, name: "Sam Clark", score: 40, prs: 2, lastUpdated: "2 weeks ago" },
-    { rank: 24, name: "Tina Rodriguez", score: 35, prs: 2, lastUpdated: "2 weeks ago" },
-    { rank: 25, name: "Uma Lewis", score: 30, prs: 1, lastUpdated: "2 weeks ago" },
-    { rank: 26, name: "Victor Lee", score: 25, prs: 1, lastUpdated: "3 weeks ago" },
-    { rank: 27, name: "Wendy Walker", score: 20, prs: 1, lastUpdated: "3 weeks ago" },
-    { rank: 28, name: "Xavier Hall", score: 15, prs: 1, lastUpdated: "3 weeks ago" },
-    { rank: 29, name: "Yara Allen", score: 10, prs: 1, lastUpdated: "1 month ago" },
-    { rank: 30, name: "Zack Young", score: 5, prs: 1, lastUpdated: "1 month ago" },
-  ];
+  // Stores the current value of the search input field
+  const [searchQuery, setSearchQuery] = useState('');
 
+  const [leaderboardData, setLeaderboardData] = useState([]);
+
+  useEffect(() => {
+
+    const stopListening = showLeaderboard((data) => {
+      setLeaderboardData(data);
+    });
+    // Fetch data only when leadearboard page renderes
+    // After fetching the data stop listening to firestore
+    return () => stopListening();
+
+  }, []);
+
+  const data = [...leaderboardData]
+    // sort the data in descending order based on score
+    .sort((a, b) => b.score - a.score)
+
+    // Map all users // .map() function return a new array
+    .map((user, index) => {
+      return {
+        rank: index + 1,
+        name: user.displayName || user.githubUsername,
+        score: user.score,
+        prs: user.numberOfPRs,
+        lastUpdated: user.time ? formatDistanceToNow(user.time.toDate()) + " ago" : "-",
+      };
+    });
+
+  // Example of data array -- dummy data
+
+  // const data = [
+  //   { rank: 1, name: "Jack Wilson", score: 150, prs: 12, lastUpdated: "1 hour ago" },
+  //   { rank: 2, name: "Victor Lee", score: 145, prs: 11, lastUpdated: "2 hours ago" },
+  //   { rank: 3, name: "Jane Smith", score: 140, prs: 10, lastUpdated: "4 hours ago" },
+  //   { rank: 4, name: "John Doe", score: 135, prs: 10, lastUpdated: "5 hours ago" },
+  //   { rank: 5, name: "Alice Johnson", score: 130, prs: 9, lastUpdated: "6 hours ago" },
+  //   { rank: 6, name: "Bob Williams", score: 125, prs: 9, lastUpdated: "12 hours ago" },
+  //   { rank: 7, name: "Charlie Brown", score: 120, prs: 8, lastUpdated: "14 hours ago" },
+  //   { rank: 8, name: "David Miller", score: 115, prs: 8, lastUpdated: "1 day ago" },
+  //   { rank: 9, name: "Eva Davis", score: 110, prs: 7, lastUpdated: "1 day ago" },
+  //   { rank: 10, name: "Frank Wilson", score: 105, prs: 7, lastUpdated: "2 days ago" },
+  //   { rank: 11, name: "Grace Moore", score: 100, prs: 6, lastUpdated: "2 days ago" },
+  //   { rank: 12, name: "Henry Taylor", score: 95, prs: 6, lastUpdated: "2 days ago" },
+  //   { rank: 13, name: "Ivy Anderson", score: 90, prs: 5, lastUpdated: "3 days ago" },
+  //   { rank: 14, name: "Jack Thomas", score: 85, prs: 5, lastUpdated: "3 days ago" },
+  //   { rank: 15, name: "Karen Jackson", score: 80, prs: 5, lastUpdated: "4 days ago" },
+  //   { rank: 16, name: "Liam White", score: 75, prs: 4, lastUpdated: "4 days ago" },
+  //   { rank: 17, name: "Mia Harris", score: 70, prs: 4, lastUpdated: "5 days ago" },
+  //   { rank: 18, name: "Noah Martin", score: 65, prs: 4, lastUpdated: "5 days ago" },
+  //   { rank: 19, name: "Olivia Thompson", score: 60, prs: 3, lastUpdated: "1 week ago" },
+  //   { rank: 20, name: "Paul Garcia", score: 55, prs: 3, lastUpdated: "1 week ago" },
+  //   { rank: 21, name: "Quinn Martinez", score: 50, prs: 3, lastUpdated: "1 week ago" },
+  //   { rank: 22, name: "Rachel Robinson", score: 45, prs: 2, lastUpdated: "1 week ago" },
+  //   { rank: 23, name: "Sam Clark", score: 40, prs: 2, lastUpdated: "2 weeks ago" },
+  //   { rank: 24, name: "Tina Rodriguez", score: 35, prs: 2, lastUpdated: "2 weeks ago" },
+  //   { rank: 25, name: "Uma Lewis", score: 30, prs: 1, lastUpdated: "2 weeks ago" },
+  //   { rank: 26, name: "Victor Lee", score: 25, prs: 1, lastUpdated: "3 weeks ago" },
+  //   { rank: 27, name: "Wendy Walker", score: 20, prs: 1, lastUpdated: "3 weeks ago" },
+  //   { rank: 28, name: "Xavier Hall", score: 15, prs: 1, lastUpdated: "3 weeks ago" },
+  //   { rank: 29, name: "Yara Allen", score: 10, prs: 1, lastUpdated: "1 month ago" },
+  //   { rank: 30, name: "Zack Young", score: 5, prs: 1, lastUpdated: "1 month ago" },
+  // ];
+
+  // filter data based on search query
+  const filteredData = data.filter(user =>
+    user.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  // No of users per page
   const itemsPerPage = 15;
-  const totalPages = Math.ceil(data.length / itemsPerPage);
-  const currentData = data.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  // Total pages based on filtered data
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage) || 1; // Fallback to 1 page if empty
+  //  data which is sliced for the current page
+  const currentData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <div className="w-full min-h-screen flex flex-col pt-32 px-10 md:px-20 pb-20  text-white bg-black">
 
-      
+
       <div className='w-full  pb-10 mb-10'>
         <h1 className='text-6xl font-semibold'>Leaderboard</h1>
       </div>
@@ -67,6 +110,11 @@ const Leaderboard = () => {
             <input
               type="text"
               placeholder="Search name..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full bg-transparent border-2 border-zinc-500 text-white placeholder-zinc-400 rounded-full py-3 pl-12 pr-4 focus:outline-none focus:border-white transition-colors"
             />
           </div>

@@ -23,7 +23,7 @@ const ProfilePage = () => {
 
   useEffect(() => {
     if (!firebase.isLoggedIn) {
-      navigate('/login');
+      navigate('/github-login');
     }
   }, [firebase.isLoggedIn]);
 
@@ -33,7 +33,7 @@ const ProfilePage = () => {
     name: "Alex Developer",
     handle: "@alexdev",
     bio: "Full-stack engineer passionate about open source and building communities.",
-    joinDate: "JOINED JAN 2026",
+    joinDate: "JOINED MAY 2026",
     avatar: "https://cdn.jsdelivr.net/gh/alohe/avatars/png/vibrent_6.png",
     socials: {
       github: "#",
