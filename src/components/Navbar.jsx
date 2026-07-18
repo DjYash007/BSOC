@@ -10,6 +10,7 @@ const Navbar = () => {
     { name: "HOME", path: "/" },
     { name: "PROJECTS", path: "/projects" },
     { name: "LEADERBOARD", path: "/leaderboard" },
+    { name: "SUBMIT PR", path: "/submit-pr"},
     { name: "PROFILE", path: "/profile" },
   ];
 
