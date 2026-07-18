@@ -23,7 +23,7 @@ const SubmitPr = () => {
   const [metadataLoading, setMetadataLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const repos = ['bsoc-bitbyte/BSoC-Website', 'bsoc-bitbyte/YDO', 'bsoc-bitbyte/MindShift', 'bsoc-bitbyte/Nudj'];
+  const repos = ['bsoc-bitbyte/BSoC-Website', 'bsoc-bitbyte/YDO_26', 'bsoc-bitbyte/Nudj', 'bsoc-bitbyte/rustats', 'bsoc-bitbyte/Splitt', 'bsoc-bitbyte/Summer-of-ML-26', 'BattleGround-Mobile-jabalpur'];
 
   // Refetch from GitHub whenever the selected repo changes
   useEffect(() => {
