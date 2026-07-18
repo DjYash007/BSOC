@@ -1,11 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronDown, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import PrConfirmModal from '../components/PrConfirmModal';
-import { getPRMetadata } from '../services/submitPr';
+import { fetchMergedPRs, getPRMetadata } from '../services/submitPr';
+import { submitPR, subscribeToSubmittedLinks } from '../services/dashboard';
+import { useFirebase } from '../context/Firebase';
 
 const SubmitPr = () => {
+  const { user } = useFirebase();
+
   const [selectedRepo, setSelectedRepo] = useState('bsoc-bitbyte/BSoC-Website');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const [mergedPrs, setMergedPrs] = useState([]);
+  const [submittedLinks, setSubmittedLinks] = useState([]);
+  const [prs, setPrs] = useState([]);
+  const [fetchLoading, setFetchLoading] = useState(false);
+  const [fetchErr, setFetchErr] = useState(null);
 
   const [selectedPR, setSelectedPR] = useState(null);
   const [metadata, setMetadata] = useState(null);
@@ -15,57 +25,36 @@ const SubmitPr = () => {
 
   const repos = ['bsoc-bitbyte/BSoC-Website', 'bsoc-bitbyte/YDO', 'bsoc-bitbyte/MindShift', 'bsoc-bitbyte/Nudj'];
 
-  // Shaped like real GitHub PR objects so getPRMetadata works unchanged
-  // once fetchMergedPRs replaces this mock.
-  const mockPrs = [
-    {
-      id: 1,
-      title: "Add Leaderboard UI component and styles",
-      html_url: "#",
-      user: { login: "yogee" },
-      body: "",
-      labels: [{ name: "medium" }],
-      date: "2 hours ago",
-    },
-    {
-      id: 2,
-      title: "Fix Navbar padding on mobile screens",
-      html_url: "#",
-      user: { login: "john_doe" },
-      body: "",
-      labels: [{ name: "easy" }],
-      date: "5 hours ago",
-    },
-    {
-      id: 3,
-      title: "Implement complex OAuth 2.0 Flow",
-      html_url: "#",
-      user: { login: "alice_smith" },
-      body: "closes #12",
-      labels: [], // no direct label — resolves via linked issue in the modal
-      date: "1 day ago",
-    },
-    {
-      id: 4,
-      title: "Update README instructions for local setup",
-      html_url: "#",
-      user: { login: "bob_j" },
-      body: "",
-      labels: [],
-      date: "2 days ago",
-    },
-    {
-      id: 5,
-      title: "Refactor API endpoints for efficiency",
-      html_url: "#",
-      user: { login: "dev_guru" },
-      body: "",
-      labels: [{ name: "hard" }],
-      date: "1 week ago",
-    },
-  ];
+  // Refetch from GitHub whenever the selected repo changes
+  useEffect(() => {
+    setFetchLoading(true);
+    setFetchErr(null);
+    fetchMergedPRs(selectedRepo)
+      .then(setMergedPrs)
+      .catch((err) => {
+        console.error(err);
+        setFetchErr('Could not fetch PRs. Rate limit may have been exceeded — try again later.');
+      })
+      .finally(() => setFetchLoading(false));
+  }, [selectedRepo]);
 
-  const filteredPrs = mockPrs.filter(pr =>
+  // Live subscription to dashboard-2026 — fires on mount, and on every change from any user
+  useEffect(() => {
+    const unsubscribe = subscribeToSubmittedLinks(setSubmittedLinks);
+    return () => unsubscribe();
+  }, []);
+
+  // Recompute visible list whenever either the fetched PRs or live submissions change
+  useEffect(() => {
+    const available = mergedPrs.filter((pr) => {
+      const timesSubmitted = submittedLinks.filter((link) => link === pr.html_url).length;
+      const assigneeCount = pr.assignees?.length || 0;
+      return timesSubmitted < assigneeCount || !submittedLinks.includes(pr.html_url);
+    });
+    setPrs(available);
+  }, [mergedPrs, submittedLinks]);
+
+  const filteredPrs = prs.filter((pr) =>
     pr.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -75,11 +64,7 @@ const SubmitPr = () => {
     setMetadataLoading(true);
     setMetadata(null);
 
-    // Mocked linked-issue resolution for PR #3 until real GitHub calls are wired in
-    const result = pr.id === 2
-      ? { difficulty: 'Medium', isBsoc26: true, labels: [] }
-      : await getPRMetadata(selectedRepo, pr);
-
+    const result = await getPRMetadata(selectedRepo, pr);
     setMetadata(result);
     setMetadataLoading(false);
   };
@@ -90,12 +75,16 @@ const SubmitPr = () => {
     setMetadata(null);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+    try {
+      await submitPR({ pr: selectedPR, difficulty: metadata.difficulty, currentUser: user });
       closeModal();
-    }, 800);
+    } catch (error) {
+      console.error('Submission failed:', error);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -143,7 +132,11 @@ const SubmitPr = () => {
           </div>
 
           <div className="flex flex-col">
-            {filteredPrs.length === 0 ? (
+            {fetchLoading ? (
+              <div className="py-16 text-center text-zinc-400 text-lg">Loading PRs...</div>
+            ) : fetchErr ? (
+              <div className="py-16 text-center text-red-400 text-lg">{fetchErr}</div>
+            ) : filteredPrs.length === 0 ? (
               <div className="py-16 text-center text-zinc-400 text-lg">No PRs found matching your search.</div>
             ) : (
               filteredPrs.map(pr => (
@@ -160,9 +153,6 @@ const SubmitPr = () => {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-6">
-                    <span className="text-sm text-zinc-400">{pr.date}</span>
-                  </div>
                 </div>
               ))
             )}
@@ -171,7 +161,7 @@ const SubmitPr = () => {
 
         <div className="w-full flex flex-col gap-6 items-center">
           <p className="text-zinc-400 text-sm">
-            Showing {filteredPrs.length} of {mockPrs.length} Pull Requests
+            Showing {filteredPrs.length} of {prs.length} Pull Requests
           </p>
           <div className="flex items-center justify-center gap-4">
             <button className="w-12 h-12 flex items-center justify-center rounded-full border-2 border-zinc-500 transition-colors duration-200 ease-[0.76,0,0.24,1] hover:bg-white hover:text-black hover:border-black disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white disabled:hover:border-zinc-500 disabled:cursor-not-allowed" disabled>

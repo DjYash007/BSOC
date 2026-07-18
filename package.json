@@ -11,11 +11,8 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.1",
-<<<<<<< Updated upstream
     "date-fns": "^4.4.0",
-=======
     "axios": "^1.18.1",
->>>>>>> Stashed changes
     "firebase": "^12.16.0",
     "framer-motion": "^12.40.0",
     "locomotive-scroll": "^5.0.1",
