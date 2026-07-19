@@ -1,6 +1,6 @@
 // Code to retrive data from the collection userStats-2026
 
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, onSnapshot, getDocs } from "firebase/firestore";
 import { db } from '../context/Firebase';
 
 const showLeaderboard = (callback) => {
@@ -43,4 +43,23 @@ const showLeaderboard = (callback) => {
     return leaderboardListener;
 };
 
-export { showLeaderboard };
+// Function to get rank of a user based on his uid 
+const getUserRank = async (uid) => {
+    // Points to the collection userStats-2026 in firestore
+    const leaderboardRef = collection(db, "userStats-2026");
+
+    // gets all the documents from the collection
+    const snapshot = await getDocs(leaderboardRef);
+
+    // maps the documents to an array of objects
+    const leaderboardData = snapshot.docs.map(doc => doc.data());
+
+    // sorts the array of objects based on the score in descending order
+    leaderboardData.sort((a, b) => b.score - a.score);
+
+    // Finds the index of the user based on his uid
+    const index = leaderboardData.findIndex(user => user.uid === uid);
+    return index !== -1 ? index + 1 : "-";
+};
+
+export { showLeaderboard, getUserRank };

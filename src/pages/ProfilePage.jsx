@@ -1,4 +1,4 @@
-import React, { use, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   CheckCircle,
@@ -11,6 +11,8 @@ import { Linkedin } from '../assets/Linkedin';
 import { Twitter } from '../assets/Twitter';
 import { useFirebase } from '../context/Firebase';
 import { useNavigate } from 'react-router-dom';
+import { userInfo, userContributionStats, getUserPRs } from '../services/user';
+import { getUserRank } from '../services/leaderboard';
 
 const ProfilePage = () => {
   const firebase = useFirebase();
@@ -21,6 +23,71 @@ const ProfilePage = () => {
     navigate('/');
   };
 
+  // once the user is loggged in -- github returns the logged in users details 
+  // users uid is fetched from that 
+  const userUid = firebase.user ? firebase.user.uid : null;
+
+  // State variables
+  const [userData, setUserData] = useState(null);
+  const [userContriStats, setUserContriStats] = useState(null);
+  const [userRank, setUserRank] = useState("-");
+  const [userPRs, setUserPRs] = useState([]);
+
+  useEffect(() => {
+    // if the uid is not found then return
+    if (!userUid) return;
+
+    // fetch user details using his uid
+    const fetchUserDetails = async () => {
+      try {
+        const data = await userInfo(userUid);
+        setUserData(data);
+        console.log("User details fetched successfully:", data);
+      } catch (error) {
+        console.error("Error fetching user details:", error);
+      }
+    };
+
+    // fetch user's contri stats using his uid
+    const fetchUserContriStats = async () => {
+      try {
+        const stats = await userContributionStats(userUid);
+        setUserContriStats(stats);
+        console.log("User contribution stats fetched successfully:", stats);
+      } catch (error) {
+        console.error("Error fetching user contribution stats:", error);
+      }
+    };
+
+    // fetch user's rank using his uid
+    const fetchUserRank = async () => {
+      try {
+        const rank = await getUserRank(userUid);
+        setUserRank(rank);
+      } catch (error) {
+        console.error("Error fetching user rank:", error);
+      }
+    };
+
+    // fetch user's PRs using his uid
+    const fetchUserPRs = async () => {
+      try {
+        const prs = await getUserPRs(userUid);
+        setUserPRs(prs);
+      } catch (error) {
+        console.error("Error fetching user PRs:", error);
+      }
+    };
+
+    fetchUserDetails();
+    fetchUserContriStats();
+    fetchUserRank();
+    fetchUserPRs();
+
+  }, [userUid]);
+
+  // if the user is not logged in --- redirect the user to the login page 
+
   useEffect(() => {
     if (!firebase.isLoggedIn) {
       navigate('/github-login');
@@ -28,10 +95,11 @@ const ProfilePage = () => {
   }, [firebase.isLoggedIn]);
 
 
-  // Dummy Data
+  //  User details
   const user = {
-    name: "Alex Developer",
-    handle: "@alexdev",
+
+    name: userData?.displayName || "Developer",
+    handle: userData?.githubUsername || "@dev",
     bio: "Full-stack engineer passionate about open source and building communities.",
     joinDate: "JOINED MAY 2026",
     avatar: "https://cdn.jsdelivr.net/gh/alohe/avatars/png/vibrent_6.png",
@@ -42,13 +110,13 @@ const ProfilePage = () => {
     },
 
     stats: {
-      totalPrs: 6,
-      mergedPrs: 3,
-      openPrs: 3,
-      closedPrs: 3,
-      points: 45,
-      rank: 4,
-      level: "CONTRIBUTOR"
+      totalPrs: userContriStats?.numberOfPRs || "-",
+      mergedPrs: userContriStats?.numberOfPRs || "-",
+      openPrs: "-",
+      closedPrs: "-",
+      points: userContriStats?.score || "-",
+      rank: userRank || "-",
+      level: userContriStats?.numberOfPRs > 10 ? "ELITE CONTRIBUTOR" : "CONTRIBUTOR"
     }
   };
 
@@ -60,13 +128,52 @@ const ProfilePage = () => {
     { id: 4, title: "Docs: Update API endpoints", repo: "bsoc-bitbyte/Nudj", status: "closed", date: "2 weeks ago" },
   ];
 
+  // Number of prs submitted by the user
+  const prCount = userContriStats?.numberOfPRs || 0;
+  // percentage of merged prs -- target is 10 prs for elite contributer
+  const progressPercentage = Math.min((prCount / 10) * 100, 100);
+
   // Contribution section
   const renderContributionGraph = () => {
 
+    // 90 cells are added to this array
     const cells = [];
 
-    for (let i = 0; i < 112; i++) {
-      const intensity = Math.random() > 0.6 ? Math.floor(Math.random() * 4) + 1 : 0;
+    // Get current date -
+    // 90 days from current date get all the prs submitted by the user
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const prsByDate = {};
+
+    userPRs.forEach(pr => {
+
+      if (pr.time) {
+        const d = pr.time.toDate();
+        d.setHours(0, 0, 0, 0);
+        const timeKey = d.getTime();
+        prsByDate[timeKey] = (prsByDate[timeKey] || 0) + 1;
+      }
+
+    });
+
+    // Loop for 90 days
+    for (let i = 89; i >= 0; i--) {
+
+      const cellDate = new Date(today);
+      cellDate.setDate(today.getDate() - i);
+
+      const count = prsByDate[cellDate.getTime()] || 0;
+
+      // Determine intensity based on PR count
+      let intensity = 0;
+
+      if (count > 0 && count <= 2) intensity = 1;
+      else if (count > 2 && count <= 5) intensity = 2;
+      else if (count > 5 && count <= 10) intensity = 3;
+      else if (count > 10) intensity = 4;
+
+      // Based on intensity assign colors
       let colorClass = "bg-zinc-900"; // Level 0
       if (intensity === 1) colorClass = "bg-amber-900/40";
       else if (intensity === 2) colorClass = "bg-amber-700/60";
@@ -78,12 +185,13 @@ const ProfilePage = () => {
           key={i}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: i * 0.002, duration: 0.2 }}
-          className={`w-3.5 h-3.5 rounded-sm ${colorClass} hover:border hover:border-white cursor-pointer transition-all`}
-          title={`Contributions on day ${i}`}
+          transition={{ delay: (89 - i) * 0.005, duration: 0.2 }}
+          className={`w-3.5 h-3.5 rounded-sm ${colorClass} hover:border cursor-pointer transition-all`}
+          title={`${count} Contributions on ${cellDate.toLocaleDateString()}`}
         />
       );
     }
+
     return cells;
   };
 
@@ -151,7 +259,7 @@ const ProfilePage = () => {
             </div>
 
             <div className="w-full py-6 border-y-2 border-zinc-800">
-              <p className="text-sm font-medium opacity-80 leading-relaxed text-center md:text-left">
+              <p className="text-lg font-semibold opacity-80 leading-relaxed text-center md:text-left">
                 {user.bio}
               </p>
             </div>
@@ -208,17 +316,21 @@ const ProfilePage = () => {
           <div className=" p-8">
             <div className="flex justify-between items-end mb-6">
               <div>
-                <h3 className="text-3xl font-bold tracking-tight">NEXT MILESTONE</h3>
-                <p className="text-xs tracking-widest opacity-60 mt-2">REACH 10 MERGED PRS TO UNLOCK ELITE CONTRIBUTOR</p>
+                <h3 className="text-3xl font-bold tracking-tight">
+                  {prCount >= 10 ? "MILESTONE REACHED" : "NEXT MILESTONE"}
+                </h3>
+                <p className="text-xs tracking-widest opacity-60 mt-2">
+                  {prCount >= 10 ? "YOU ARE AN ELITE CONTRIBUTOR" : "REACH 10 MERGED PRS TO UNLOCK ELITE CONTRIBUTOR"}
+                </p>
               </div>
-              <div className="text-3xl font-bold text-amber-200">60%</div>
+              <div className="text-3xl font-bold text-amber-200">{Math.round(progressPercentage)}%</div>
             </div>
 
             {/* Progress bar */}
             <div className="w-full h-6 border-2 border-zinc-600 rounded-full bg-black p-0.5">
               <motion.div
                 initial={{ width: 0 }}
-                animate={{ width: "62%" }}
+                animate={{ width: `${progressPercentage}%` }}
                 transition={{ duration: 1.5, ease: [0.76, 0, 0.24, 1], delay: 0.2 }}
                 className="h-full bg-amber-200 rounded-full"
               />
@@ -260,7 +372,9 @@ const ProfilePage = () => {
         </div>
 
         <div className="w-full overflow-x-auto">
+
           {/* Table for recent Activity */}
+
           <table className="w-full text-left border-collapse min-w-150 normal-case">
             <thead>
               <tr className="border-b-2 border-zinc-600 text-zinc-300">
