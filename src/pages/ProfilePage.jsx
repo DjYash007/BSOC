@@ -186,7 +186,7 @@ const ProfilePage = () => {
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: (89 - i) * 0.005, duration: 0.2 }}
-          className={`w-3.5 h-3.5 rounded-sm ${colorClass} hover:border cursor-pointer transition-all`}
+          className={`w-full aspect-square rounded-sm ${colorClass} hover:border cursor-pointer transition-all`}
           title={`${count} Contributions on ${cellDate.toLocaleDateString()}`}
         />
       );
@@ -346,7 +346,7 @@ const ProfilePage = () => {
               <div className="text-xs font-semibold tracking-widest opacity-60 border-2 border-zinc-800 rounded-full px-4 py-1.5">PAST 90 DAYS</div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 justify-start p-6 border-2 border-zinc-800 bg-zinc-950/30 rounded-2xl">
+            <div className="grid grid-rows-3 grid-cols-[repeat(30,minmax(0,1fr))] grid-flow-col gap-1 md:gap-1.5 w-full p-4 md:p-6 border-2 border-zinc-800 bg-zinc-950/30 rounded-2xl">
               {renderContributionGraph()}
             </div>
 
