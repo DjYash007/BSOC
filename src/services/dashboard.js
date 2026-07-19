@@ -19,7 +19,7 @@ const getGithubUsername = async (uid) => {
   return userSnap.exists() ? userSnap.data().githubUsername ?? null : null;
 };
 
-const submitPR = async ({ pr, difficulty, currentUser }) => {
+const submitPR = async ({ pr, difficulty, currentUser, repoFullName }) => {
   const uid = currentUser.uid;
   const githubUsername = await getGithubUsername(uid);
   const displayName = currentUser.displayName || githubUsername || 'Anonymous';
@@ -28,6 +28,7 @@ const submitPR = async ({ pr, difficulty, currentUser }) => {
   const prDoc = {
     message: pr.title,
     link: pr.html_url,
+    repo: repoFullName,
     difficulty: points,
     displayName,
     githubUsername,
