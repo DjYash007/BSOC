@@ -4,6 +4,7 @@ import PrConfirmModal from '../components/PrConfirmModal';
 import { fetchMergedPRs, getPRMetadata } from '../services/submitPr';
 import { submitPR, subscribeToSubmittedLinks } from '../services/dashboard';
 import { useFirebase } from '../context/Firebase';
+import { userInfo } from '../services/user';
 
 const SubmitPr = () => {
   const { user } = useFirebase();
@@ -23,6 +24,9 @@ const SubmitPr = () => {
   const [metadataLoading, setMetadataLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const [currentUsername, setCurrentUsername] = useState(null);
+  const [usernameLoading, setUsernameLoading] = useState(true);
+
   const repos = ['bsoc-bitbyte/BSoC-Website', 'bsoc-bitbyte/YDO_26', 'bsoc-bitbyte/Nudj', 'bsoc-bitbyte/rustats', 'bsoc-bitbyte/Splitt', 'bsoc-bitbyte/Summer-of-ML-26', 'BattleGround-Mobile-jabalpur'];
 
   // Refetch from GitHub whenever the selected repo changes
@@ -38,6 +42,13 @@ const SubmitPr = () => {
       .finally(() => setFetchLoading(false));
   }, [selectedRepo]);
 
+    useEffect(() => {
+    if (!user?.uid) return;
+    userInfo(user.uid).then((data) => {
+      setCurrentUsername(data?.githubUsername ?? null);
+      setUsernameLoading(false);
+    });
+  }, [user]);
   // Live subscription to dashboard-2026 — fires on mount, and on every change from any user
   useEffect(() => {
     const unsubscribe = subscribeToSubmittedLinks(setSubmittedLinks);
@@ -61,13 +72,28 @@ const SubmitPr = () => {
   const openModal = async (pr) => {
     setSelectedPR(pr);
     setShowModal(true);
-    setMetadataLoading(true);
     setMetadata(null);
+    setMetadataLoading(false);
 
     const result = await getPRMetadata(selectedRepo, pr);
     setMetadata(result);
     setMetadataLoading(false);
   };
+
+
+  
+  useEffect(() => {
+    if (!selectedPR || usernameLoading) return;
+
+    const isOwnPR = selectedPR.user?.login === currentUsername;
+    if (!isOwnPR) return; // no need to hit GitHub for labels — it's blocked either way
+
+    setMetadataLoading(true);
+    getPRMetadata(selectedRepo, selectedPR).then((result) => {
+      setMetadata(result);
+      setMetadataLoading(false);
+    });
+  }, [selectedPR, currentUsername, usernameLoading]);
 
   const closeModal = () => {
     setShowModal(false);
@@ -182,6 +208,8 @@ const SubmitPr = () => {
           metadata={metadata}
           loading={metadataLoading}
           submitting={submitting}
+          currentUsername={currentUsername}
+          usernameLoading={usernameLoading}
           onClose={closeModal}
           onSubmit={handleSubmit}
         />

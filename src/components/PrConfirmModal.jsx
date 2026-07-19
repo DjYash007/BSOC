@@ -1,11 +1,27 @@
-import React from 'react';
+import React, {useState, useEffect} from 'react';
 import { X, MoveUpRight } from 'lucide-react';
 
-const PrConfirmModal = ({ pr, metadata, loading, submitting, onClose, onSubmit }) => {
+const PrConfirmModal = ({ pr, metadata, loading, submitting, currentUsername, usernameLoading, onClose, onSubmit }) => {
   if (!pr) return null;
 
+  const [showOwnershipWarning, setShowOwnershipWarning] = useState(false);
+
+  const isOwnPR = (pr?.user?.login || pr.author)=== currentUsername;
+
+  useEffect(() => {
+    setShowOwnershipWarning(false);
+
+    if (usernameLoading || isOwnPR) return; 
+
+    const timer = setTimeout(() => {
+      setShowOwnershipWarning(true);
+    }, 600); // adjust delay to taste
+
+    return () => clearTimeout(timer); 
+  }, [pr, usernameLoading, isOwnPR]);
+
   const { difficulty, isBsoc26 } = metadata || {};
-  const canSubmit = !loading && difficulty && isBsoc26;
+  const canSubmit = !usernameLoading && isOwnPR && !loading && difficulty && isBsoc26;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
@@ -29,38 +45,48 @@ const PrConfirmModal = ({ pr, metadata, loading, submitting, onClose, onSubmit }
           View on GitHub <MoveUpRight size={14} />
         </a>
 
-        <div className="flex flex-col gap-4 mb-8">
+       {usernameLoading ? (
+          <p className="text-sm text-zinc-500 mb-4">Verifying your identity...</p>
+        ) : !isOwnPR ? (
+          showOwnershipWarning && (
+            <p className="text-sm text-red-400 mb-4">
+              You can only submit PRs you authored yourself.
+            </p>
+          )
+        ) : (
+          <>
+            <div className="flex flex-col gap-4 mb-8">
+              <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+                <span className="text-zinc-400 text-sm uppercase tracking-wide">Difficulty</span>
+                {loading ? (
+                  <span className="text-zinc-500 text-sm">Resolving...</span>
+                ) : difficulty ? (
+                  <span className="bg-amber-200 text-black px-4 py-1 rounded-full text-sm font-bold">
+                    {difficulty}
+                  </span>
+                ) : (
+                  <span className="text-zinc-500 text-sm">Not assigned</span>
+                )}
+              </div>
 
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
-            <span className="text-zinc-400 text-sm uppercase tracking-wide">Difficulty</span>
-            {loading ? (
-              <span className="text-zinc-500 text-sm">Resolving...</span>
-            ) : difficulty ? (
-              <span className="bg-amber-200 text-black px-4 py-1 rounded-full text-sm font-bold">
-                {difficulty}
-              </span>
-            ) : (
-              <span className="text-zinc-500 text-sm">Not assigned</span>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400 text-sm uppercase tracking-wide">BSoC'26 tag</span>
+                {loading ? (
+                  <span className="text-zinc-500 text-sm">Resolving...</span>
+                ) : (
+                  <span className={isBsoc26 ? "text-amber-200 font-semibold text-sm" : "text-zinc-500 text-sm"}>
+                    {isBsoc26 ? "Confirmed" : "Missing"}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {!loading && (!difficulty || !isBsoc26) && (
+              <p className="text-sm text-red-400 mb-4">
+                Ask a maintainer to assign a difficulty and the BSoC'26 tag before submitting.
+              </p>
             )}
-          </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-zinc-400 text-sm uppercase tracking-wide">BSoC'26 tag</span>
-            {loading ? (
-              <span className="text-zinc-500 text-sm">Resolving...</span>
-            ) : (
-              <span className={isBsoc26 ? "text-amber-200 font-semibold text-sm" : "text-zinc-500 text-sm"}>
-                {isBsoc26 ? "Confirmed" : "Missing"}
-              </span>
-            )}
-          </div>
-
-        </div>
-
-        {!loading && !canSubmit && (
-          <p className="text-sm text-zinc-500 mb-4">
-            Ask a maintainer to assign a difficulty and the BSoC'26 tag before submitting.
-          </p>
+          </>
         )}
 
         <button
