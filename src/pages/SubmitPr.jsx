@@ -33,7 +33,7 @@ const SubmitPr = () => {
       .then(setMergedPrs)
       .catch((err) => {
         console.error(err);
-        setFetchErr('Could not fetch PRs. Rate limit may have been exceeded — try again later.');
+        setFetchErr('Could not fetch PRs. Rate limit may have been exceeded - try again later.');
       })
       .finally(() => setFetchLoading(false));
   }, [selectedRepo]);
@@ -78,7 +78,7 @@ const SubmitPr = () => {
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
-      await submitPR({ pr: selectedPR, difficulty: metadata.difficulty, currentUser: user });
+      await submitPR({ pr: selectedPR, difficulty: metadata.difficulty, currentUser: user, repoFullName: selectedRepo, });
       closeModal();
     } catch (error) {
       console.error('Submission failed:', error);
