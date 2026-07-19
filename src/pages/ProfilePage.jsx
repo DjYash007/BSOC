@@ -13,6 +13,7 @@ import { useFirebase } from '../context/Firebase';
 import { useNavigate } from 'react-router-dom';
 import { userInfo, userContributionStats, getUserPRs } from '../services/user';
 import { getUserRank } from '../services/leaderboard';
+import { fetchUserPendingPRs, fetchUserMergedPRs, fetchUserClosedPRs } from '../services/githubuser';
 
 const ProfilePage = () => {
   const firebase = useFirebase();
@@ -32,6 +33,9 @@ const ProfilePage = () => {
   const [userContriStats, setUserContriStats] = useState(null);
   const [userRank, setUserRank] = useState("-");
   const [userPRs, setUserPRs] = useState([]);
+  const [openPRs, setOpenPRs] = useState([]);
+  const [mergedGithubPRs, setMergedGithubPRs] = useState([]);
+  const [closedPRs, setClosedPRs] = useState([]);
 
   useEffect(() => {
     // if the uid is not found then return
@@ -86,6 +90,37 @@ const ProfilePage = () => {
 
   }, [userUid]);
 
+  // Single fetch pass for GitHub sourced open + merged PRs - raw results kept
+  // separate so both the stats and Recent Activity can derive what they need
+  // without re-fetching.
+  useEffect(() => {
+    if (!userData?.githubUsername) return;
+
+    const fetchGithubPRs = async () => {
+      try {
+        const [open, merged, closed] = await Promise.all([
+          fetchUserPendingPRs(userData.githubUsername),
+          fetchUserMergedPRs(userData.githubUsername),
+          fetchUserClosedPRs(userData.githubUsername),
+        ]);
+        setOpenPRs(open);
+        setMergedGithubPRs(merged);
+        setClosedPRs(closed)
+      } catch (error) {
+        console.error("Error fetching GitHub PRs:", error);
+      }
+    };
+
+    fetchGithubPRs();
+  }, [userData]);
+
+  // Derived, not fetched - links already submitted, for the merged/unsubmitted diff
+  const submittedLinks = userPRs.map((pr) => pr.link);
+  const unsubmittedMergedPRs = mergedGithubPRs.filter(
+      (pr) => !submittedLinks.includes(pr.html_url)
+    );
+  const pendingCount = openPRs.length + unsubmittedMergedPRs.length;
+
   // if the user is not logged in --- redirect the user to the login page 
 
   useEffect(() => {
@@ -102,7 +137,7 @@ const ProfilePage = () => {
     handle: userData?.githubUsername || "@dev",
     bio: "Full-stack engineer passionate about open source and building communities.",
     joinDate: "JOINED MAY 2026",
-    avatar: "https://cdn.jsdelivr.net/gh/alohe/avatars/png/vibrent_6.png",
+    avatar: userData?.photoURL || "https://cdn.jsdelivr.net/gh/alohe/avatars/png/vibrent_6.png",
     socials: {
       github: "#",
       linkedin: "#",
@@ -110,23 +145,56 @@ const ProfilePage = () => {
     },
 
     stats: {
-      totalPrs: userContriStats?.numberOfPRs || "-",
+      totalPrs: ((userContriStats?.numberOfPRs || 0) + pendingCount) > 0 ? ((userContriStats?.numberOfPRs || 0) + pendingCount) : "-",
       mergedPrs: userContriStats?.numberOfPRs || "-",
-      openPrs: "-",
-      closedPrs: "-",
+      openPrs: pendingCount > 0 ? pendingCount : "-",
       points: userContriStats?.score || "-",
       rank: userRank || "-",
       level: userContriStats?.numberOfPRs > 10 ? "ELITE CONTRIBUTOR" : "CONTRIBUTOR"
     }
   };
 
+   // Recent Activity — three real sources, normalized into one shape and sorted
+  const normalizedSubmitted = userPRs.map((pr) => ({
+    title: pr.message,
+    link: pr.link,
+    repo: pr.repo || "—",
+    status: 'merged',
+    submitted: true,
+    date: pr.time ? pr.time.toDate() : new Date(0),
+  }));
 
-  const recentPrs = [
-    { id: 1, title: "Feature: Add dark mode support", repo: "bsoc-bitbyte/BSoC-Website", status: "merged", date: "2 days ago" },
-    { id: 2, title: "Fix: Navigation layout issue", repo: "bsoc-bitbyte/YDO", status: "open", date: "3 days ago" },
-    { id: 3, title: "Refactor: State management", repo: "bsoc-bitbyte/MindShift", status: "merged", date: "1 week ago" },
-    { id: 4, title: "Docs: Update API endpoints", repo: "bsoc-bitbyte/Nudj", status: "closed", date: "2 weeks ago" },
-  ];
+  const normalizedOpen = openPRs.map((pr) => ({
+    title: pr.title,
+    link: pr.html_url,
+    repo: pr.repo,
+    status: 'open',
+    submitted: false,
+    date: new Date(pr.created_at),
+  }));
+
+  const normalizedUnsubmittedMerged = unsubmittedMergedPRs.map((pr) => ({
+    title: pr.title,
+    link: pr.html_url,
+    repo: pr.repo,
+    status: 'merged',
+    submitted: false,
+    date: new Date(pr.created_at),
+  }));
+
+  const normalizedClosed = closedPRs.map((pr) => ({
+    title: pr.title,
+    link: pr.html_url,
+    repo: pr.repo,
+    status: 'closed',
+    submitted: false, // not applicable — closed-without-merge can never be submitted
+    date: new Date(pr.created_at),
+  }));
+
+  const recentActivity = [...normalizedSubmitted, ...normalizedOpen, ...normalizedUnsubmittedMerged, ...normalizedClosed]
+    .sort((a, b) => b.date - a.date)
+    .slice(0, 10);
+
 
   // Number of prs submitted by the user
   const prCount = userContriStats?.numberOfPRs || 0;
@@ -301,7 +369,7 @@ const ProfilePage = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { label: "TOTAL PRS", value: user.stats.totalPrs },
-              { label: "MERGED", value: user.stats.mergedPrs },
+              { label: "SUBMITTED", value: user.stats.mergedPrs },
               { label: "PENDING", value: user.stats.openPrs },
               { label: "POINTS", value: user.stats.points }
             ].map((stat, i) => (
@@ -387,8 +455,8 @@ const ProfilePage = () => {
             </thead>
 
             <tbody>
-              {recentPrs.map((pr, index) => (
-                <tr key={pr.id} className={`border-b border-zinc-800 hover:bg-zinc-900 transition-colors group cursor-pointer ${index === recentPrs.length - 1 ? 'border-none' : ''}`}>
+              {recentActivity.map((pr, index) => (
+                <tr key={pr.link} className={`border-b border-zinc-800 hover:bg-zinc-900 transition-colors group cursor-pointer ${index === recentActivity.length - 1 ? 'border-none' : ''}`}>
 
                   <td className="py-6 px-4 flex justify-center items-center">
                     {pr.status === 'merged' && <CheckCircle className="w-7 h-7 text-amber-200 " />}
@@ -408,13 +476,20 @@ const ProfilePage = () => {
                   </td>
 
                   <td className="py-6 px-4 font-medium text-zinc-400">
-                    {pr.date}
+                    {pr.date.toLocaleDateString()}
                   </td>
 
                   <td className="py-6 px-4 text-right">
                     <span className="inline-flex items-center justify-center px-4 py-1.5 border border-zinc-600 rounded-full text-xs font-medium capitalize">
                       {pr.status}
                     </span>
+                    {pr.status === 'merged' && (
+                        <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-medium ${
+                          pr.submitted ? 'bg-amber-200 text-black' : 'border border-zinc-600 text-zinc-400'
+                        }`}>
+                          {pr.submitted ? 'Submitted' : 'Not Submitted'}
+                        </span>
+                      )}
                   </td>
 
                 </tr>
