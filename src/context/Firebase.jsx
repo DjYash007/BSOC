@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { initializeApp } from "firebase/app";
-import { getAuth, GithubAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "firebase/auth";
+import { getAuth, GithubAuthProvider, signInWithPopup, onAuthStateChanged, signOut, getAdditionalUserInfo  } from "firebase/auth";
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 
 const FirebaseContext = createContext(null);
@@ -29,9 +29,10 @@ const FirebaseProvider = ({ children }) => {
 	const [user, setUser] = useState(null)
 	// User profile registered(ready) in db in this useState variable
 	const [profileReady, setProfileReady] = useState(false);
+	const githubUsernameRef = useRef(null);
 
 	//helper function : this ensures that the user is written inside the db. Used by signinwithguthub and retrydoc
-	const ensureUserDoc = async (firebaseUser) => {
+	const ensureUserDoc = async (firebaseUser, githubUsername = null) => {
 		const userRef = doc(db, "Users", firebaseUser.uid);
 		const userSnap = await getDoc(userRef);
 
@@ -41,6 +42,7 @@ const FirebaseProvider = ({ children }) => {
 				displayName: firebaseUser.displayName ?? null,
 				email: firebaseUser.email ?? null,
 				photoURL: firebaseUser.photoURL ?? null,
+				githubUsername: githubUsername ?? null,
 			});
 		}
 
@@ -53,9 +55,13 @@ const FirebaseProvider = ({ children }) => {
 			const result = await signInWithPopup(auth, provider);
 			console.log("Login successful:", result.user);
 
+			const additionalInfo = getAdditionalUserInfo(result);
+    		const githubUsername = additionalInfo?.username ?? null;
+			githubUsernameRef.current = githubUsername;  //stashing it for retry
+
 			try {
 				//creates User collection in the db
-				await ensureUserDoc(result.user);
+				await ensureUserDoc(result.user, githubUsername);
 			} catch (docError) {
 				console.error("Profile doc creation failed:", docError);
 				setProfileReady(false);
@@ -106,7 +112,7 @@ const FirebaseProvider = ({ children }) => {
 			return;
 		}
 		try {
-			await ensureUserDoc(auth.currentUser);
+			await ensureUserDoc(auth.currentUser, githubUsernameRef.current);
 		} catch (error) {
 			console.error("Retry failed:", error);
 			setProfileReady(false);
